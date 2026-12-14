@@ -23,23 +23,73 @@
     calMonth.setDate(1);
     let closedList = [];
 
+    function ymOf(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+    function parseYM(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        return new Date(y, m - 1, 1);
+    }
+    // 今日以降にお休みのある月のリスト（昇順）。お休みの無い月は表示しない。
+    function activeMonths() {
+        const today = todayStr();
+        const s = new Set();
+        closedList.forEach(day => { if (day >= today) s.add(day.slice(0, 7)); });
+        return [...s].sort();
+    }
+
     function bindCalNav() {
         const prev = document.getElementById('cal-prev');
         const next = document.getElementById('cal-next');
-        if (prev) prev.addEventListener('click', () => {
-            calMonth.setMonth(calMonth.getMonth() - 1);
-            renderCalendar();
-        });
-        if (next) next.addEventListener('click', () => {
-            calMonth.setMonth(calMonth.getMonth() + 1);
-            renderCalendar();
-        });
+        if (prev) prev.addEventListener('click', () => shiftMonth(-1));
+        if (next) next.addEventListener('click', () => shiftMonth(1));
+    }
+
+    // ‹ › は「お休みのある月」だけをめくる（空の月は飛ばす）
+    function shiftMonth(dir) {
+        const months = activeMonths();
+        if (months.length === 0) return;
+        const cur = ymOf(calMonth);
+        const todayYM = todayStr().slice(0, 7);
+        let target = null;
+        if (dir > 0) {
+            target = months.find(m => m > cur) || null;
+        } else {
+            const prevs = months.filter(m => m < cur && m >= todayYM);
+            target = prevs.length ? prevs[prevs.length - 1] : null;
+        }
+        if (target) { calMonth = parseYM(target); renderCalendar(); }
     }
 
     function renderCalendar() {
+        const wrap = document.getElementById('closed-calendar');
         const grid = document.getElementById('cal-days');
         const title = document.getElementById('cal-title');
-        if (!grid || !title) return;
+        if (!wrap || !grid || !title) return;
+
+        const months = activeMonths();
+        // 今後お休みが1つも無ければカレンダーごと非表示
+        if (months.length === 0) { wrap.style.display = 'none'; return; }
+        wrap.style.display = '';
+
+        // 表示月がお休みの無い月なら、最も近い対象月へ自動で移す
+        const cur = ymOf(calMonth);
+        if (!months.includes(cur)) {
+            const todayYM = todayStr().slice(0, 7);
+            const target = months.includes(todayYM)
+                ? todayYM
+                : (months.find(m => m > todayYM) || months[months.length - 1]);
+            calMonth = parseYM(target);
+        }
+
+        // 月移動ボタンは行き先がある時だけ表示
+        const prevBtn = document.getElementById('cal-prev');
+        const nextBtn = document.getElementById('cal-next');
+        const todayYM = todayStr().slice(0, 7);
+        if (prevBtn) prevBtn.style.visibility =
+            months.some(m => m < ymOf(calMonth) && m >= todayYM) ? 'visible' : 'hidden';
+        if (nextBtn) nextBtn.style.visibility =
+            months.some(m => m > ymOf(calMonth)) ? 'visible' : 'hidden';
 
         const y = calMonth.getFullYear(), m = calMonth.getMonth();
         title.textContent = y + '年' + (m + 1) + '月';
