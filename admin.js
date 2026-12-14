@@ -15,6 +15,7 @@
         loginSection.style.display = 'none';
         appSection.style.display = 'block';
         loadList();
+        loadCalendar();
     }
     function showLogin() {
         appSection.style.display = 'none';
@@ -139,7 +140,6 @@
 
     function openForm(n) {
         editingId = n ? n.id : null;
-        $('kind').value = n ? n.kind : 'info';
         $('title').value = n ? n.title : '';
         $('body').value = n ? (n.body || '') : '';
         // 新規なら開始日=今日・終了日=今日+7日 を初期値に
@@ -159,7 +159,7 @@
     $('save-btn').addEventListener('click', async () => {
         const msg = $('form-msg');
         const record = {
-            kind: $('kind').value,
+            kind: 'info',
             title: $('title').value.trim(),
             body: $('body').value.trim() || null,
             start_date: $('start_date').value,
@@ -179,6 +179,80 @@
         flash('app-msg', editingId ? '変更を保存した。HPは再読み込みで変わる' : '登録した。HPを開いて確認してみておくれ', false);
         loadList();
     });
+
+    // ---- タブ切替 ----
+    function switchTab(name) {
+        const news = name === 'news';
+        $('view-news').style.display = news ? 'block' : 'none';
+        $('view-cal').style.display = news ? 'none' : 'block';
+        $('tab-news').classList.toggle('active', news);
+        $('tab-cal').classList.toggle('active', !news);
+    }
+    $('tab-news').addEventListener('click', () => switchTab('news'));
+    $('tab-cal').addEventListener('click', () => switchTab('cal'));
+
+    // ---- 休みのカレンダー ----
+    let calMonth = new Date();
+    calMonth.setDate(1);
+    let closedSet = new Set();
+
+    async function loadCalendar() {
+        const { data, error } = await sb.from('closed_days').select('day').order('day');
+        if (error) {
+            flash('cal-msg', '読み取りエラー：' + error.message, true);
+            return;
+        }
+        closedSet = new Set((data || []).map(r => r.day));
+        renderCalendar();
+    }
+
+    function renderCalendar() {
+        $('cal-title').textContent = calMonth.getFullYear() + '年' + (calMonth.getMonth() + 1) + '月';
+        const grid = $('cal-days');
+        grid.innerHTML = '';
+        const y = calMonth.getFullYear(), m = calMonth.getMonth();
+        const firstW = new Date(y, m, 1).getDay();
+        const lastD = new Date(y, m + 1, 0).getDate();
+        const todayKey = toISO(new Date());
+        for (let i = 0; i < firstW; i++) grid.appendChild(blankCell());
+        for (let d = 1; d <= lastD; d++) {
+            const key = toISO(new Date(y, m, d));
+            const btn = document.createElement('button');
+            btn.className = 'cal-day';
+            if (closedSet.has(key)) btn.classList.add('off');
+            if (key === todayKey) btn.classList.add('today');
+            btn.textContent = d;
+            btn.addEventListener('click', () => toggleDay(key));
+            grid.appendChild(btn);
+        }
+        const trail = (7 - (firstW + lastD) % 7) % 7;
+        for (let i = 0; i < trail; i++) grid.appendChild(blankCell());
+    }
+
+    function blankCell() {
+        const b = document.createElement('button');
+        b.className = 'cal-day blank';
+        b.tabIndex = -1;
+        b.setAttribute('aria-hidden', 'true');
+        return b;
+    }
+
+    async function toggleDay(key) {
+        const isOff = closedSet.has(key);
+        const { error } = isOff
+            ? await sb.from('closed_days').delete().eq('day', key)
+            : await sb.from('closed_days').insert({ day: key });
+        if (error) {
+            flash('cal-msg', '保存エラー：' + error.message, true);
+            return;
+        }
+        if (isOff) closedSet.delete(key); else closedSet.add(key);
+        renderCalendar();
+        flash('cal-msg', isOff ? key + ' の休みを解除した' : key + ' を休みにした（HPの「今後の臨時休業」へ表示）', false);
+    }
+
+    $('cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });
+    $('cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
 
     // ---- 小物 ----
     function toISO(d) {
