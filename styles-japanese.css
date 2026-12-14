@@ -1663,7 +1663,9 @@ section {
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 14px 12px 10px;
-    margin: 0 0 30px;
+    /* どの画面でも1画面に収まるよう幅に上限を付けて中央寄せ */
+    max-width: 380px;
+    margin: 0 auto 30px;
     box-shadow: var(--shadow);
 }
 
