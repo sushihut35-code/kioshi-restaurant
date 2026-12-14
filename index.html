@@ -6,7 +6,7 @@
     <title>旬食工房きよし | 46年の進化 - 宮崎県門川町</title>
     <meta name="description" content="食事処きよしとして創業、回転寿司きよしを経て、2017年に旬食工房きよしとして門川に移転。46年の歴史と進化を続けています。">
     <meta name="keywords" content="旬食工房きよし, 回転寿司きよし, 食事処きよし, チキン南蛮, 門川町, 延岡, 宮崎, 46年の歴史">
-    <link rel="stylesheet" href="styles-japanese.css?v=109">
+    <link rel="stylesheet" href="styles-japanese.css?v=110">
     <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -53,7 +53,22 @@
         <div class="container">
             <h3 class="section-title">お知らせ</h3>
 
-            <!-- お知らせ・臨時休業（Supabaseから自動表示。データが無ければ表示されない） -->
+            <!-- お休みのカレンダー（Supabaseから自動表示） -->
+            <div class="closed-calendar" id="closed-calendar">
+                <h4 class="cal-heading">📅 お休みのカレンダー</h4>
+                <div class="cal-head">
+                    <button id="cal-prev" type="button" aria-label="前の月">‹</button>
+                    <span id="cal-title"></span>
+                    <button id="cal-next" type="button" aria-label="次の月">›</button>
+                </div>
+                <div class="cal-grid cal-week">
+                    <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+                </div>
+                <div class="cal-grid" id="cal-days"></div>
+                <p class="cal-hint">🔴 はお休みの日です</p>
+            </div>
+
+            <!-- お知らせ（Supabaseから自動表示。データが無ければ表示されない） -->
             <ul id="shop-notices" class="shop-notices" hidden></ul>
 
             <h4 class="instagram-title">📸 最新メニュー情報はInstagramでもチェック！</h4>
@@ -303,6 +318,6 @@
     </div>
 
     <script src="script-japanese.js?v=6"></script>
-    <script src="notices.js?v=2" defer></script>
+    <script src="notices.js?v=3" defer></script>
 </body>
 </html>

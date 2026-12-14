@@ -248,7 +248,7 @@
         }
         if (isOff) closedSet.delete(key); else closedSet.add(key);
         renderCalendar();
-        flash('cal-msg', isOff ? key + ' の休みを解除した' : key + ' を休みにした（HPの「今後の臨時休業」へ表示）', false);
+        flash('cal-msg', isOff ? key + ' の休みを解除した' : key + ' を休みにした（HPのお休みカレンダーに表示）', false);
     }
 
     $('cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });
