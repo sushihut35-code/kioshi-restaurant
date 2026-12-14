@@ -178,5 +178,13 @@
         closedList = closed.map(c => c.day);
         renderCalendar();
         renderNotices(rows);
+
+        // カレンダーもお知らせも空なら、お知らせ欄（section#news）ごと隠す
+        const cal = document.getElementById('closed-calendar');
+        const ul = document.getElementById('shop-notices');
+        if (cal && ul && cal.style.display === 'none' && ul.children.length === 0) {
+            const sec = document.getElementById('news');
+            if (sec) sec.style.display = 'none';
+        }
     });
 })();

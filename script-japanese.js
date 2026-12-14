@@ -61,7 +61,6 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
 document.querySelectorAll('a[href^="menu-"]').forEach(link => {
     link.addEventListener('click', function (e) {
         // Let the default behavior work for external page links
-        console.log('Navigating to:', this.getAttribute('href'));
     });
 });
 
@@ -147,19 +146,4 @@ if (yearsSinceFoundedFooterElement) {
     yearsSinceFoundedFooterElement.textContent = yearsSinceFoundedText;
 }
 
-// Console log for debugging
-console.log('=================================================');
-console.log('旬食工房きよし - 和風バージョンが読み込まれました');
-console.log('=================================================');
-console.log(`現在の年: ${currentYear}年`);
-console.log(`------------------------------------------------`);
-console.log(`創業から: ${yearsSinceFoundedText} (${yearsSinceFounded}年)`);
-console.log(`回転寿司から: ${yearsSinceSushiText} (${yearsSinceSushi}年)`);
-console.log(`門川移転から: ${yearsSinceMovedText} (${yearsSinceMoved}年)`);
-console.log('================================================');
-console.log(`三つの進化を経て、変わらぬ想いをお届けします。`);
-console.log('=================================================');
-
-// Auto-update notification (optional - can be disabled)
-console.log('ℹ️  年数は動的に計算されます。毎年1月1日になると自動的に更新されます。');
-console.log('ℹ️   手動で更新する場合は、ページをリロードしてください。');
+// （開発用のconsole.logは本番用に削除済み）
