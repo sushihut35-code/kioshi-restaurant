@@ -48,6 +48,15 @@
 
     $('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('login-btn').click(); });
 
+    // パスワードの見せ隠し（👁ボタン）
+    $('pw-toggle').addEventListener('click', () => {
+        const pw = $('password');
+        const show = pw.type === 'password';
+        pw.type = show ? 'text' : 'password';
+        $('pw-toggle').textContent = show ? '🙈' : '👁';
+        $('pw-toggle').setAttribute('aria-label', show ? 'パスワードを隠す' : 'パスワードを見る');
+    });
+
     $('logout-btn').addEventListener('click', async () => {
         await sb.auth.signOut();
         showLogin();
