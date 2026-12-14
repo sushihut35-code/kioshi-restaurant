@@ -145,11 +145,28 @@
                     im.src = n.image_url;
                     im.alt = n.title;
                     im.loading = 'lazy';
+                    im.addEventListener('click', () => openLightbox(n.image_url, n.title));
                     li.appendChild(im);
+                    const hint = document.createElement('span');
+                    hint.className = 'notice-image-hint';
+                    hint.textContent = '🔍 画像をタップで拡大';
+                    li.appendChild(hint);
                 }
                 ul.appendChild(li);
             });
         if (ul.children.length > 0) ul.hidden = false;
+    }
+
+    // ---- 画像の拡大表示（暗幕） ----
+    function openLightbox(src, alt) {
+        const lb = document.createElement('div');
+        lb.className = 'lightbox';
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = alt || '';
+        lb.appendChild(img);
+        lb.addEventListener('click', () => lb.remove());
+        document.body.appendChild(lb);
     }
 
     // ---- 起動 ----

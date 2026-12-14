@@ -1652,10 +1652,36 @@ section {
 
 .shop-notice-image {
     width: 100%;
-    max-width: 480px; /* PCで巨大化しないよう上限を設定（スマホは幅100%のまま） */
+    max-width: 240px; /* サムネイル表示。クリックで拡大 */
     border-radius: 6px;
     margin-top: 10px;
     display: block;
+    cursor: zoom-in;
+}
+
+.notice-image-hint {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+/* クリック拡大の暗幕 */
+.lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+    z-index: 9999;
+}
+
+.lightbox img {
+    max-width: 92vw;
+    max-height: 92vh;
+    border-radius: 6px;
 }
 
 @media (max-width: 600px) {
