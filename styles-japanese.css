@@ -1652,6 +1652,7 @@ section {
 
 .shop-notice-image {
     width: 100%;
+    max-width: 480px; /* PCで巨大化しないよう上限を設定（スマホは幅100%のまま） */
     border-radius: 6px;
     margin-top: 10px;
     display: block;
