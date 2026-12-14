@@ -1594,3 +1594,65 @@ section {
 }
 
 /* ライトボックス関連のコードは削除済み - インライン画像表示に変更 */
+
+/* ===== お知らせ・臨時休業（Supabase自動表示） ===== */
+.shop-notices {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.shop-notice {
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-left: 5px solid var(--accent-gold);
+    border-radius: 6px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+}
+
+.shop-notice.is-closed {
+    border-left-color: var(--accent-red);
+    background: #FDF3F0;
+}
+
+.notice-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--white);
+    background: var(--accent-brown);
+    border-radius: 4px;
+    padding: 2px 10px;
+    margin-right: 10px;
+    vertical-align: middle;
+}
+
+.shop-notice.is-closed .notice-badge {
+    background: var(--accent-red);
+}
+
+.notice-title {
+    display: inline;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    vertical-align: middle;
+}
+
+.notice-body {
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.7;
+}
+
+@media (max-width: 600px) {
+    .notice-title {
+        display: block;
+        margin-top: 6px;
+    }
+}
