@@ -1650,6 +1650,13 @@ section {
     line-height: 1.7;
 }
 
+.shop-notice-image {
+    width: 100%;
+    border-radius: 6px;
+    margin-top: 10px;
+    display: block;
+}
+
 @media (max-width: 600px) {
     .notice-title {
         display: block;

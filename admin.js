@@ -9,6 +9,9 @@
     const loginSection = $('login');
     const appSection = $('app');
     let editingId = null; // 編集中の行ID（null=新規）
+    let pendingFile = null; // 新しく選んだ画像ファイル
+    let currentImageUrl = null; // 編集中のお知らせが持つ既存画像URL
+    let imageCleared = false; // 「画像を外す」を押したか
 
     // ---- 画面切替 ----
     function showApp() {
@@ -111,6 +114,15 @@
             div.appendChild(body);
         }
 
+        if (n.image_url) {
+            const im = document.createElement('img');
+            im.className = 'item-image';
+            im.src = n.image_url;
+            im.alt = n.title;
+            im.loading = 'lazy';
+            div.appendChild(im);
+        }
+
         const btns = document.createElement('div');
         btns.className = 'item-btns';
 
@@ -140,8 +152,23 @@
 
     function openForm(n) {
         editingId = n ? n.id : null;
+        pendingFile = null;
+        imageCleared = false;
+        currentImageUrl = n && n.image_url ? n.image_url : null;
         $('title').value = n ? n.title : '';
         $('body').value = n ? (n.body || '') : '';
+        // 画像UIのリセット
+        $('image').value = '';
+        const prev = $('image-preview');
+        if (currentImageUrl) {
+            prev.src = currentImageUrl;
+            prev.style.display = 'block';
+            $('image-clear').style.display = 'block';
+        } else {
+            prev.removeAttribute('src');
+            prev.style.display = 'none';
+            $('image-clear').style.display = 'none';
+        }
         // 新規なら開始日=今日・終了日=今日+7日 を初期値に
         const today = new Date();
         const start = n ? n.start_date : toISO(today);
@@ -156,14 +183,64 @@
 
     $('cancel-btn').addEventListener('click', () => { $('form-card').style.display = 'none'; });
 
+    // ---- 画像選択 ----
+    $('image').addEventListener('change', () => {
+        const f = $('image').files[0];
+        pendingFile = f || null;
+        const prev = $('image-preview');
+        if (f) {
+            prev.src = URL.createObjectURL(f);
+            prev.style.display = 'block';
+            $('image-clear').style.display = 'none'; // 新画像が優先なので「外す」は隠す
+        } else {
+            prev.style.display = 'none';
+        }
+    });
+
+    $('image-clear').addEventListener('click', () => {
+        imageCleared = true;
+        pendingFile = null;
+        $('image').value = '';
+        const prev = $('image-preview');
+        prev.removeAttribute('src');
+        prev.style.display = 'none';
+        $('image-clear').style.display = 'none';
+    });
+
     $('save-btn').addEventListener('click', async () => {
         const msg = $('form-msg');
+
+        // 画像：新規選択があれば縮小してアップロード、「外す」ならnull
+        let image_url = currentImageUrl;
+        if (pendingFile) {
+            $('save-btn').disabled = true;
+            $('save-btn').textContent = '画像を送信中…';
+            try {
+                const blob = await resizeImage(pendingFile);
+                const path = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+                const { error: upErr } = await sb.storage.from('notices').upload(path, blob, { contentType: 'image/jpeg' });
+                if (upErr) throw upErr;
+                const { data } = await sb.storage.from('notices').getPublicUrl(path);
+                image_url = data.publicUrl;
+            } catch (e) {
+                $('save-btn').disabled = false;
+                $('save-btn').textContent = editingId ? '変更を保存' : '保存してHPに反映';
+                flash('form-msg', '画像の送信に失敗：' + e.message, true);
+                return;
+            }
+            $('save-btn').disabled = false;
+            $('save-btn').textContent = editingId ? '変更を保存' : '保存してHPに反映';
+        } else if (imageCleared) {
+            image_url = null;
+        }
+
         const record = {
             kind: 'info',
             title: $('title').value.trim(),
             body: $('body').value.trim() || null,
             start_date: $('start_date').value,
-            end_date: $('end_date').value
+            end_date: $('end_date').value,
+            image_url: image_url
         };
         if (!record.title) { flash('form-msg', '見出しを入れておくれ', true); return; }
         if (!record.start_date || !record.end_date) { flash('form-msg', '表示開始日と終了日を両方選んでおくれ', true); return; }
@@ -255,6 +332,35 @@
     $('cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
 
     // ---- 小物 ----
+    // アップロード前に長辺1200px・JPEG圧縮へ縮小する
+    function resizeImage(file) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                try {
+                    const MAX = 1200;
+                    const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+                    const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(b => {
+                        URL.revokeObjectURL(url);
+                        b ? resolve(b) : reject(new Error('画像の変換に失敗しました'));
+                    }, 'image/jpeg', 0.85);
+                } catch (e) {
+                    URL.revokeObjectURL(url);
+                    reject(e);
+                }
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('画像を読み込めませんでした')); };
+            img.src = url;
+        });
+    }
     function toISO(d) {
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }

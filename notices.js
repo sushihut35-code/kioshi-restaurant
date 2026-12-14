@@ -139,6 +139,14 @@
                     body.textContent = n.body;
                     li.appendChild(body);
                 }
+                if (n.image_url) {
+                    const im = document.createElement('img');
+                    im.className = 'shop-notice-image';
+                    im.src = n.image_url;
+                    im.alt = n.title;
+                    im.loading = 'lazy';
+                    li.appendChild(im);
+                }
                 ul.appendChild(li);
             });
         if (ul.children.length > 0) ul.hidden = false;
