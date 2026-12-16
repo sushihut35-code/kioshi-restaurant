@@ -19,7 +19,6 @@
         appSection.style.display = 'block';
         loadList();
         loadCalendar();
-        loadReservations();
     }
     function showLogin() {
         appSection.style.display = 'none';
@@ -259,7 +258,7 @@
     });
 
     // ---- タブ切替 ----
-    const TABS = ['news', 'cal', 'res'];
+    const TABS = ['news', 'cal'];
     function switchTab(name) {
         TABS.forEach(t => {
             $('view-' + t).style.display = (t === name) ? 'block' : 'none';
@@ -268,7 +267,6 @@
     }
     $('tab-news').addEventListener('click', () => switchTab('news'));
     $('tab-cal').addEventListener('click', () => switchTab('cal'));
-    $('tab-res').addEventListener('click', () => switchTab('res'));
 
     // ---- 営業時間カレンダー ----
     const DEFAULT_LUNCH = ['11:00', '15:00'];
@@ -408,93 +406,6 @@
 
     $('cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });
     $('cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
-
-    // ---- 予約リクエスト ----
-    const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
-    const STATUS_LABEL = { pending: '⏳未対応', approved: '✅確定', rejected: '✕お断り', canceled: '取消' };
-
-    async function loadReservations() {
-        const list = $('res-list');
-        list.innerHTML = '<p class="empty">読み込み中…</p>';
-        const today = toISO(new Date());
-        const { data, error } = await sb.from('reservations')
-            .select('*')
-            .gte('res_date', today)
-            .order('res_date', { ascending: true })
-            .order('res_time', { ascending: true })
-            .limit(100);
-        if (error) {
-            list.innerHTML = '<p class="empty" style="color:var(--accent-red)">読み取りエラー：' + escapeHtml(error.message) + '</p>';
-            return;
-        }
-        if (!data || data.length === 0) {
-            list.innerHTML = '<p class="empty">今後の予約リクエストはまだ無い。</p>';
-            return;
-        }
-        list.innerHTML = '';
-        data.forEach(r => list.appendChild(renderResItem(r)));
-    }
-
-    function renderResItem(r) {
-        const div = document.createElement('div');
-        div.className = 'item ' + (r.status === 'pending' ? 'closed' : 'info');
-        div.style.opacity = r.status === 'rejected' ? '0.55' : '1';
-
-        const head = document.createElement('div');
-        const badge = document.createElement('span');
-        badge.className = 'badge';
-        badge.textContent = STATUS_LABEL[r.status] || r.status;
-        if (r.status === 'approved') badge.style.background = '#2E7D32';
-        const t = document.createElement('span');
-        t.className = 'item-title';
-        const [y, m, d] = r.res_date.split('-').map(Number);
-        t.textContent = m + '/' + d + '(' + WEEK[new Date(y, m - 1, d).getDay()] + ') ' + r.res_time + '・' + r.party_size + '名';
-        head.appendChild(badge);
-        head.appendChild(t);
-        div.appendChild(head);
-
-        const who = document.createElement('p');
-        who.className = 'item-dates';
-        who.textContent = '👤 ' + r.name + '（📞' + r.phone + '）' + (r.line_name && r.line_name !== r.name ? '／LINE:' + r.line_name : '');
-        div.appendChild(who);
-
-        if (r.note) {
-            const note = document.createElement('p');
-            note.className = 'item-body';
-            note.textContent = '📝 ' + r.note;
-            div.appendChild(note);
-        }
-
-        if (r.status === 'pending') {
-            const btns = document.createElement('div');
-            btns.className = 'item-btns';
-
-            const ok = document.createElement('button');
-            ok.textContent = '✅ 確定する';
-            ok.addEventListener('click', async () => {
-                const { error } = await sb.from('reservations').update({ status: 'approved' }).eq('id', r.id);
-                if (error) { flash('res-msg', 'エラー：' + error.message, true); return; }
-                flash('res-msg', r.name + ' 様の予約を確定した', false);
-                loadReservations();
-            });
-            btns.appendChild(ok);
-
-            const ng = document.createElement('button');
-            ng.className = 'del';
-            ng.textContent = '✕ お断り';
-            ng.addEventListener('click', async () => {
-                if (!confirm(r.name + ' 様の予約をお断り（取消）にする？')) return;
-                const { error } = await sb.from('reservations').update({ status: 'rejected' }).eq('id', r.id);
-                if (error) { flash('res-msg', 'エラー：' + error.message, true); return; }
-                flash('res-msg', 'お断りにした。お客様へはお電話でのご連絡を', false);
-                loadReservations();
-            });
-            btns.appendChild(ng);
-
-            div.appendChild(btns);
-        }
-        return div;
-    }
 
     // ---- 小物 ----
     // アップロード前に長辺1200px・JPEG圧縮へ縮小する
