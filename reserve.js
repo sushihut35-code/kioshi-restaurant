@@ -1,4 +1,4 @@
-// きよし 席ご予約フォーム（LIFF / Supabase）
+// きよし 席ご予約フォーム（LIFF / Supabase）— 休み見える化カレンダー版
 (function () {
     const LIFF_ID = '2013215351-J5QBq1Is';
     const SUPABASE_URL = 'https://rucdviaspxfhlwvpvmyn.supabase.co';
@@ -7,11 +7,16 @@
     const $ = id => document.getElementById(id);
     const TIME_SLOTS = ['11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
         '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00', '20:30'];
+    const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
     function toISO(d) {
         return d.getFullYear() + '-' +
             String(d.getMonth() + 1).padStart(2, '0') + '-' +
             String(d.getDate()).padStart(2, '0');
+    }
+    function weekdayJP(dayStr) {
+        const [y, m, d] = dayStr.split('-').map(Number);
+        return WEEK[new Date(y, m - 1, d).getDay()];
     }
 
     // ---- 選択肢の組み立て ----
@@ -26,33 +31,74 @@
         $('party').appendChild(o);
     }
 
-    // ---- 締め切りの日（今日以前・火曜・臨時休業） ----
-    const dateInput = $('date');
-    dateInput.min = toISO(new Date());
-
+    // ---- 休みの情報（closed_days＋毎週火曜） ----
     let closedSet = new Set();
+    const todayStr = toISO(new Date());
+
+    function isBanned(dayStr) {
+        if (closedSet.has(dayStr)) return true;                        // 臨時休業（塗った日）
+        const [y, m, d] = dayStr.split('-').map(Number);
+        return new Date(y, m - 1, d).getDay() === 2;                   // 毎週火曜定休
+    }
+
     fetch(SUPABASE_URL + '/rest/v1/closed_days?select=day', {
         headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
     })
         .then(r => r.json())
-        .then(rows => { closedSet = new Set((rows || []).map(r => r.day)); checkDate(); })
-        .catch(() => { /* 取得失敗時は火曜だけ弾く */ });
+        .then(rows => { closedSet = new Set((rows || []).map(r => r.day)); renderCal(); })
+        .catch(() => renderCal()); // 取得失敗時は火曜だけ休み扱い
 
-    function isBanned(dayStr) {
-        if (!dayStr) return false;
-        if (closedSet.has(dayStr)) return true;                       // 臨時休業（塗った日）
-        const [y, m, d] = dayStr.split('-').map(Number);
-        return new Date(y, m - 1, d).getDay() === 2;                  // 毎週火曜定休
-    }
-    function checkDate() {
-        const v = dateInput.value;
-        if (!v) return;
-        if (isBanned(v)) {
-            flash('form-msg', v + ' はお休みを頂いております。別の日をお選びください', true);
-            dateInput.value = '';
+    // ---- ご来店日カレンダー ----
+    let calMonth = new Date();
+    calMonth.setDate(1);
+    let selectedDate = null;
+
+    function renderCal() {
+        const grid = $('cal-days');
+        const title = $('cal-title');
+        if (!grid) return;
+
+        const y = calMonth.getFullYear(), m = calMonth.getMonth();
+        title.textContent = y + '年' + (m + 1) + '月';
+        grid.innerHTML = '';
+
+        // 今月より前へは戻れない
+        const nowYM = new Date().getFullYear() * 12 + new Date().getMonth();
+        const curYM = y * 12 + m;
+        $('cal-prev').style.visibility = curYM <= nowYM ? 'hidden' : 'visible';
+
+        const firstW = new Date(y, m, 1).getDay();
+        const lastD = new Date(y, m + 1, 0).getDate();
+
+        for (let i = 0; i < firstW; i++) grid.appendChild(document.createElement('span'));
+        for (let d = 1; d <= lastD; d++) {
+            const key = toISO(new Date(y, m, d));
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cal-day';
+            if (key < todayStr) { btn.classList.add('past'); btn.disabled = true; }
+            else if (isBanned(key)) { btn.classList.add('off'); btn.disabled = true; }
+            if (key === todayStr) btn.classList.add('today');
+            if (key === selectedDate) btn.classList.add('sel');
+            btn.textContent = d;
+            if (!btn.disabled) {
+                btn.addEventListener('click', () => {
+                    selectedDate = key;
+                    const sd = $('selected-date');
+                    sd.hidden = false;
+                    sd.textContent = '🗓 ' + key.slice(5).replace('-', '/') + '(' + weekdayJP(key) + ') を選択中';
+                    renderCal();
+                });
+            }
+            grid.appendChild(btn);
         }
+        const trail = (7 - (firstW + lastD) % 7) % 7;
+        for (let i = 0; i < trail; i++) grid.appendChild(document.createElement('span'));
     }
-    dateInput.addEventListener('change', checkDate);
+
+    $('cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCal(); });
+    $('cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCal(); });
+    renderCal();
 
     // ---- LIFF：LINEの表示名でお名前を自動入力 ----
     let lineName = null;
@@ -69,14 +115,12 @@
 
     // ---- 送信 ----
     $('submit-btn').addEventListener('click', async () => {
-        const date = dateInput.value;
         const time = $('time').value;
         const party = $('party').value;
         const name = $('name').value.trim();
         const phone = $('phone').value.trim();
 
-        if (!date) return flash('form-msg', 'ご来店日を選んでください', true);
-        if (isBanned(date)) return flash('form-msg', 'その日はお休みを頂いております', true);
+        if (!selectedDate) return flash('form-msg', 'ご来店日をカレンダーから選んでください', true);
         if (!time) return flash('form-msg', 'ご来店時間を選んでください', true);
         if (!party) return flash('form-msg', '人数を選んでください', true);
         if (!name) return flash('form-msg', 'お名前を入れてください', true);
@@ -88,7 +132,7 @@
         $('submit-btn').textContent = '送信中…';
 
         const record = {
-            res_date: date,
+            res_date: selectedDate,
             res_time: time,
             party_size: Number(party),
             name: name,

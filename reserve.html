@@ -36,7 +36,7 @@
             margin-bottom: 16px;
         }
         label { display: block; font-size: 0.85rem; font-weight: 600; margin: 14px 0 4px; color: var(--accent-brown); }
-        input[type="text"], input[type="tel"], input[type="date"], input[type="number"], select, textarea {
+        input[type="text"], input[type="tel"], select, textarea {
             width: 100%;
             padding: 12px;
             font-size: 1rem;
@@ -46,7 +46,6 @@
             background: #FFFDF7;
             color: var(--text-primary);
         }
-        input:invalid { border-color: var(--accent-red); }
         textarea { min-height: 72px; resize: vertical; }
         .row2 { display: flex; gap: 10px; }
         .row2 > div { flex: 1; }
@@ -66,12 +65,41 @@
         }
         .msg { text-align: center; font-size: 0.9rem; margin: 10px 0 0; min-height: 1.2em; }
         .msg.err { color: var(--accent-red); }
-        .msg.ok { color: #2E7D32; }
         .note { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.7; margin-top: 14px; }
-        .closed-mark { color: var(--accent-red); font-weight: 700; }
         #done { display: none; text-align: center; padding: 30px 10px; }
         #done .big { font-size: 1.2rem; font-weight: 700; color: var(--accent-brown); margin: 10px 0; }
         #done a { color: var(--accent-brown); }
+
+        /* ご来店日カレンダー */
+        .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .cal-head span { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+        .cal-head button {
+            font-size: 1.2rem; line-height: 1; padding: 6px 14px; font-family: inherit;
+            border: 1px solid var(--border-color); border-radius: 6px; background: #FFFDF7; cursor: pointer; color: var(--text-primary);
+        }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .cal-week { margin-bottom: 4px; }
+        .cal-week span { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
+        .cal-week span:nth-child(1) { color: var(--accent-red); }
+        .cal-day {
+            display: flex; align-items: center; justify-content: center;
+            font-family: inherit; font-size: 0.88rem;
+            aspect-ratio: 1; min-height: 40px;
+            border: 1px solid var(--border-color); border-radius: 50%;
+            background: #FFFDF7; color: var(--text-primary);
+            cursor: pointer; padding: 0;
+        }
+        .cal-day.past { opacity: 0.3; cursor: default; }
+        .cal-day.off { background: var(--accent-red); border-color: var(--accent-red); color: var(--white); font-weight: 700; cursor: default; }
+        .cal-day.today { border: 2px solid var(--accent-gold); }
+        .cal-day.sel { background: var(--accent-brown); border-color: var(--accent-brown); color: var(--white); font-weight: 700; }
+        .cal-hint { text-align: center; font-size: 0.75rem; color: var(--text-secondary); margin: 10px 0 0; }
+        .selected-date {
+            text-align: center; font-size: 1rem; font-weight: 700;
+            color: var(--accent-brown); background: var(--bg-color);
+            border: 1px dashed var(--border-color); border-radius: 6px;
+            padding: 10px; margin-top: 10px;
+        }
     </style>
 </head>
 <body>
@@ -80,9 +108,18 @@
         <p class="sub">席のご予約（リクエスト）</p>
 
         <div class="card" id="form">
-            <label for="date">ご来店日</label>
-            <input type="date" id="date">
-            <p class="note"><span class="closed-mark">🔴</span>…臨時休業日・<span class="closed-mark">毎週火曜日</span>はお休みを頂いております</p>
+            <label>ご来店日（タップして選んでください）</label>
+            <div class="cal-head">
+                <button type="button" id="cal-prev" aria-label="前の月">‹</button>
+                <span id="cal-title"></span>
+                <button type="button" id="cal-next" aria-label="次の月">›</button>
+            </div>
+            <div class="cal-grid cal-week">
+                <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+            </div>
+            <div class="cal-grid" id="cal-days"></div>
+            <p class="cal-hint">🔴はお休み（毎週火曜日・臨時休業）です</p>
+            <p class="selected-date" id="selected-date" hidden></p>
 
             <div class="row2">
                 <div>
@@ -123,6 +160,6 @@
     </div>
 
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-    <script src="reserve.js?v=1"></script>
+    <script src="reserve.js?v=2"></script>
 </body>
 </html>
