@@ -305,17 +305,25 @@
         $('sound-btn').textContent = soundOn ? '🔔 音:ON' : '🔔 音:OFF';
     }
     syncSoundBtn();
-    $('sound-btn').addEventListener('click', () => {
+    $('sound-btn').addEventListener('click', async () => {
         soundOn = !soundOn;
         localStorage.setItem('yoyaku-sound', soundOn ? 'on' : 'off');
         syncSoundBtn();
         if (soundOn) {
             ensureAudio();
-            if (audioCtx) { beep(); flash('音をONにしました（テスト音）', false); }
-            else flash('この端末では音を出せません', true);
+            if (audioCtx) {
+                try { await audioCtx.resume(); } catch (e) { /* 無視 */ }
+                beep();
+                flash('テスト音を鳴らしました。聞こえない場合は端末の音量・ミュート、ブラウザのタブのスピーカーマークを確認してください', false);
+            } else {
+                flash('この端末では音を出せません', true);
+            }
         }
     });
-    $('chime-stop').addEventListener('click', stopChime);
+    $('chime-stop').addEventListener('click', () => {
+        ensureAudio(); // 押す行為が「解錠」にもなる
+        stopChime();
+    });
 
     // ---- 30秒ごとの自動確認 ----
     setInterval(() => {
