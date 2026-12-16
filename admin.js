@@ -273,15 +273,15 @@
     // ---- 休みのカレンダー ----
     let calMonth = new Date();
     calMonth.setDate(1);
-    let closedSet = new Set();
+    let closedMap = new Map(); // day -> 'full'(終日休み) | 'dinner'(夜のみ営業)
 
     async function loadCalendar() {
-        const { data, error } = await sb.from('closed_days').select('day').order('day');
+        const { data, error } = await sb.from('closed_days').select('day,kind').order('day');
         if (error) {
             flash('cal-msg', '読み取りエラー：' + error.message, true);
             return;
         }
-        closedSet = new Set((data || []).map(r => r.day));
+        closedMap = new Map((data || []).map(r => [r.day, r.kind || 'full']));
         renderCalendar();
     }
 
@@ -298,10 +298,12 @@
             const key = toISO(new Date(y, m, d));
             const btn = document.createElement('button');
             btn.className = 'cal-day';
-            if (closedSet.has(key)) btn.classList.add('off');
+            const kind = closedMap.get(key);
+            if (kind === 'full') btn.classList.add('off');
+            else if (kind === 'dinner') btn.classList.add('half');
             if (key === todayKey) btn.classList.add('today');
             btn.textContent = d;
-            btn.addEventListener('click', () => toggleDay(key));
+            btn.addEventListener('click', () => cycleDay(key));
             grid.appendChild(btn);
         }
         const trail = (7 - (firstW + lastD) % 7) % 7;
@@ -316,18 +318,22 @@
         return b;
     }
 
-    async function toggleDay(key) {
-        const isOff = closedSet.has(key);
-        const { error } = isOff
-            ? await sb.from('closed_days').delete().eq('day', key)
-            : await sb.from('closed_days').insert({ day: key });
+    async function cycleDay(key) {
+        const kind = closedMap.get(key);
+        const next = kind === undefined ? 'full' : (kind === 'full' ? 'dinner' : null);
+        const { error } = next
+            ? await sb.from('closed_days').upsert({ day: key, kind: next })
+            : await sb.from('closed_days').delete().eq('day', key);
         if (error) {
             flash('cal-msg', '保存エラー：' + error.message, true);
             return;
         }
-        if (isOff) closedSet.delete(key); else closedSet.add(key);
+        if (next) closedMap.set(key, next); else closedMap.delete(key);
         renderCalendar();
-        flash('cal-msg', isOff ? key + ' の休みを解除した' : key + ' を休みにした（HPのお休みカレンダーに表示）', false);
+        flash('cal-msg',
+            next === 'full' ? key + ' を終日お休みにした（HPの🔴）'
+            : next === 'dinner' ? key + ' を夜のみ営業にした（HPの🟤・昼の予約不可）'
+            : key + ' の設定を解除した', false);
     }
 
     $('cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });

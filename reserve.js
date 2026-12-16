@@ -20,11 +20,23 @@
     }
 
     // ---- 選択肢の組み立て ----
-    TIME_SLOTS.forEach(t => {
-        const o = document.createElement('option');
-        o.value = t; o.textContent = t;
-        $('time').appendChild(o);
-    });
+    function rebuildTimeSlots(dayKey) {
+        // 夜のみ営業の日は17:00以降だけを出す
+        const slots = isDinnerOnly(dayKey) ? TIME_SLOTS.filter(t => t >= '17:00') : TIME_SLOTS;
+        const keep = $('time').value;
+        $('time').innerHTML = '';
+        const head = document.createElement('option');
+        head.value = ''; head.textContent = '選んでください';
+        $('time').appendChild(head);
+        slots.forEach(t => {
+            const o = document.createElement('option');
+            o.value = t; o.textContent = t;
+            $('time').appendChild(o);
+        });
+        if (slots.includes(keep)) $('time').value = keep;
+        else $('time').value = '';
+    }
+    rebuildTimeSlots(null);
     for (let n = 1; n <= 12; n++) {
         const o = document.createElement('option');
         o.value = n; o.textContent = n + '名';
@@ -32,20 +44,27 @@
     }
 
     // ---- 休みの情報（closed_days＋毎週火曜） ----
-    let closedSet = new Set();
+    let closedMap = new Map(); // day -> 'full'(終日休み) | 'dinner'(夜のみ営業)
     const todayStr = toISO(new Date());
 
     function isBanned(dayStr) {
-        if (closedSet.has(dayStr)) return true;                        // 臨時休業（塗った日）
+        if (closedMap.get(dayStr) === 'full') return true;             // 終日休み（塗った日）
         const [y, m, d] = dayStr.split('-').map(Number);
         return new Date(y, m - 1, d).getDay() === 2;                   // 毎週火曜定休
     }
+    function isDinnerOnly(dayStr) {
+        return closedMap.get(dayStr) === 'dinner';
+    }
 
-    fetch(SUPABASE_URL + '/rest/v1/closed_days?select=day', {
+    fetch(SUPABASE_URL + '/rest/v1/closed_days?select=day,kind', {
         headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
     })
         .then(r => r.json())
-        .then(rows => { closedSet = new Set((rows || []).map(r => r.day)); renderCal(); })
+        .then(rows => {
+            closedMap = new Map((rows || []).map(r => [r.day, r.kind || 'full']));
+            renderCal();
+            if (selectedDate) rebuildTimeSlots(selectedDate);
+        })
         .catch(() => renderCal()); // 取得失敗時は火曜だけ休み扱い
 
     // ---- ご来店日カレンダー ----
@@ -78,15 +97,18 @@
             btn.className = 'cal-day';
             if (key < todayStr) { btn.classList.add('past'); btn.disabled = true; }
             else if (isBanned(key)) { btn.classList.add('off'); btn.disabled = true; }
+            else if (isDinnerOnly(key)) btn.classList.add('half');
             if (key === todayStr) btn.classList.add('today');
             if (key === selectedDate) btn.classList.add('sel');
             btn.textContent = d;
             if (!btn.disabled) {
                 btn.addEventListener('click', () => {
                     selectedDate = key;
+                    rebuildTimeSlots(key);
                     const sd = $('selected-date');
                     sd.hidden = false;
-                    sd.textContent = '🗓 ' + key.slice(5).replace('-', '/') + '(' + weekdayJP(key) + ') を選択中';
+                    sd.textContent = '🗓 ' + key.slice(5).replace('-', '/') + '(' + weekdayJP(key) + ') を選択中'
+                        + (isDinnerOnly(key) ? '・夜のみ営業（17:00〜）' : '');
                     renderCal();
                 });
             }

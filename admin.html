@@ -187,6 +187,7 @@
         .cal-day.blank { border: none; background: transparent; cursor: default; }
         .cal-day.today { border: 2px solid var(--accent-gold); font-weight: 700; }
         .cal-day.off { background: var(--accent-red); border-color: var(--accent-red); color: var(--white); font-weight: 700; }
+        .cal-day.half { background: var(--accent-brown); border-color: var(--accent-brown); color: var(--white); font-weight: 700; }
         .cal-hint { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.6; margin: 14px 0 0; }
         .image-preview {
             width: 100%;
@@ -280,7 +281,7 @@
                         <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
                     </div>
                     <div class="cal-grid" id="cal-days"></div>
-                    <p class="cal-hint">休む日をタップすると🔴が付き、HPの「お休みのカレンダー」に表示されます。もう一度タップで解除できます。</p>
+                    <p class="cal-hint">日をタップするたびに切り替わります：<br>無印 → 🔴<b>終日お休み</b> → 🟤<b>夜のみ営業（昼休み）</b> → 無印<br>🔴🟤はHPのカレンダーと予約フォームに反映されます。</p>
                     <p class="msg" id="cal-msg"></p>
                 </div>
             </div>
@@ -294,6 +295,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="admin.js?v=6"></script>
+    <script src="admin.js?v=7"></script>
 </body>
 </html>

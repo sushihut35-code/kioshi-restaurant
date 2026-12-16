@@ -22,6 +22,7 @@
     let calMonth = new Date();
     calMonth.setDate(1);
     let closedList = [];
+    let closedKind = new Map(); // day -> 'full' | 'dinner'
 
     function ymOf(d) {
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
@@ -107,7 +108,9 @@
             cell.className = 'cal-day';
             if (key < today) cell.classList.add('past');
             if (key === today) cell.classList.add('today');
-            if (closed.has(key)) cell.classList.add('off');
+            const kind = closedKind.get(key);
+            if (kind === 'full') cell.classList.add('off');
+            else if (kind === 'dinner') cell.classList.add('half');
             cell.textContent = d;
             grid.appendChild(cell);
         }
@@ -173,9 +176,10 @@
     bindCalNav();
     Promise.all([
         getJSON(SUPABASE_URL + '/rest/v1/notices?select=*&order=start_date.desc&limit=20'),
-        getJSON(SUPABASE_URL + '/rest/v1/closed_days?select=day&order=day')
+        getJSON(SUPABASE_URL + '/rest/v1/closed_days?select=day,kind&order=day')
     ]).then(([rows, closed]) => {
         closedList = closed.map(c => c.day);
+        closedKind = new Map(closed.map(c => [c.day, c.kind || 'full']));
         renderCalendar();
         renderNotices(rows);
 
