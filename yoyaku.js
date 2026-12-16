@@ -103,7 +103,7 @@
         const maxId = rows.length ? Math.max(...rows.map(r => r.id)) : 0;
         if (lastMaxId !== null && maxId > lastMaxId) {
             flash('🔔 新しい予約が入りました！', false);
-            playChime();
+            startChime();
         }
         lastMaxId = maxId;
 
@@ -250,30 +250,55 @@
         return div;
     }
 
-    // ---- 新着チャイム（Web Audioで生成・ファイル不要） ----
+    // ---- 新着チャイム（鳥とん受注ボードと同じ3連音・2秒ごと繰返し） ----
     let audioCtx = null;
+    let chimeTimer = null;
+    let chiming = false;
     let soundOn = localStorage.getItem('yoyaku-sound') === 'on';
 
-    function playChime() {
-        if (!soundOn) return;
+    function ensureAudio() {
         try {
             audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-            const t0 = audioCtx.currentTime;
-            // ポンポーン（2音のドアベル風）
-            [[830.6, 0], [622.3, 0.3]].forEach(([freq, delay]) => {
-                const o = audioCtx.createOscillator();
-                const g = audioCtx.createGain();
-                o.type = 'sine';
-                o.frequency.value = freq;
-                g.gain.setValueAtTime(0.0001, t0 + delay);
-                g.gain.exponentialRampToValueAtTime(0.5, t0 + delay + 0.04);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.55);
-                o.connect(g);
-                g.connect(audioCtx.destination);
-                o.start(t0 + delay);
-                o.stop(t0 + delay + 0.6);
-            });
-        } catch (e) { /* 音が出せない環境では黙って諦める */ }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) { audioCtx = null; }
+    }
+
+    function beep() {
+        const t0 = audioCtx.currentTime;
+        const mk = (freq, start, dur, vol, type) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = type || 'sine';
+            o.frequency.value = freq;
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            g.gain.setValueAtTime(vol, t0 + start);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + start + dur);
+            o.start(t0 + start);
+            o.stop(t0 + start + dur);
+        };
+        mk(880, 0, 0.12, 0.9);              // ピッ
+        mk(880, 0.18, 0.12, 0.9);           // ピッ
+        mk(1175, 0.36, 0.4, 0.9, 'square'); // ピピー（高音・角波で目立たせる）
+    }
+
+    function startChime() {
+        if (!soundOn) return;
+        ensureAudio();
+        if (!audioCtx || chiming) return;
+        chiming = true;
+        $('chime-banner').hidden = false;
+        const loop = () => {
+            beep(); // 3連音
+            chimeTimer = setTimeout(loop, 2000);
+        };
+        loop();
+    }
+
+    function stopChime() {
+        chiming = false;
+        clearTimeout(chimeTimer);
+        $('chime-banner').hidden = true;
     }
 
     function syncSoundBtn() {
@@ -284,8 +309,13 @@
         soundOn = !soundOn;
         localStorage.setItem('yoyaku-sound', soundOn ? 'on' : 'off');
         syncSoundBtn();
-        if (soundOn) { playChime(); flash('音をONにしました（テスト音が鳴ります）', false); }
+        if (soundOn) {
+            ensureAudio();
+            if (audioCtx) { beep(); flash('音をONにしました（テスト音）', false); }
+            else flash('この端末では音を出せません', true);
+        }
     });
+    $('chime-stop').addEventListener('click', stopChime);
 
     // ---- 30秒ごとの自動確認 ----
     setInterval(() => {
