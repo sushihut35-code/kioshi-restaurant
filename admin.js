@@ -270,18 +270,26 @@
     $('tab-cal').addEventListener('click', () => switchTab('cal'));
     $('tab-res').addEventListener('click', () => switchTab('res'));
 
-    // ---- 休みのカレンダー ----
+    // ---- 営業時間カレンダー ----
+    const DEFAULT_LUNCH = ['11:00', '15:00'];
+    const DEFAULT_DINNER = ['17:00', '21:00'];
     let calMonth = new Date();
     calMonth.setDate(1);
-    let closedMap = new Map(); // day -> 'full'(終日休み) | 'dinner'(夜のみ営業)
+    let closedMap = new Map(); // day -> {kind:'full'|'hours', open1,close1,open2,close2}
+    let editingDay = null;
 
     async function loadCalendar() {
-        const { data, error } = await sb.from('closed_days').select('day,kind').order('day');
+        const { data, error } = await sb.from('closed_days')
+            .select('day,kind,open1,close1,open2,close2').order('day');
         if (error) {
             flash('cal-msg', '読み取りエラー：' + error.message, true);
             return;
         }
-        closedMap = new Map((data || []).map(r => [r.day, r.kind || 'full']));
+        closedMap = new Map((data || []).map(r => [r.day, {
+            kind: r.kind || 'full',
+            open1: r.open1 || null, close1: r.close1 || null,
+            open2: r.open2 || null, close2: r.close2 || null
+        }]));
         renderCalendar();
     }
 
@@ -298,12 +306,13 @@
             const key = toISO(new Date(y, m, d));
             const btn = document.createElement('button');
             btn.className = 'cal-day';
-            const kind = closedMap.get(key);
-            if (kind === 'full') btn.classList.add('off');
-            else if (kind === 'dinner') btn.classList.add('half');
+            const row = closedMap.get(key);
+            if (row && row.kind === 'full') btn.classList.add('off');
+            else if (row && row.kind === 'hours') btn.classList.add('half');
             if (key === todayKey) btn.classList.add('today');
+            if (key === editingDay) btn.classList.add('sel');
             btn.textContent = d;
-            btn.addEventListener('click', () => cycleDay(key));
+            btn.addEventListener('click', () => openDayEditor(key));
             grid.appendChild(btn);
         }
         const trail = (7 - (firstW + lastD) % 7) % 7;
@@ -318,23 +327,84 @@
         return b;
     }
 
-    async function cycleDay(key) {
-        const kind = closedMap.get(key);
-        const next = kind === undefined ? 'full' : (kind === 'full' ? 'dinner' : null);
-        const { error } = next
-            ? await sb.from('closed_days').upsert({ day: key, kind: next })
-            : await sb.from('closed_days').delete().eq('day', key);
-        if (error) {
-            flash('cal-msg', '保存エラー：' + error.message, true);
-            return;
+    // ---- 1日分の営業設定エディタ ----
+    function fillTimeSelect(sel) {
+        sel.innerHTML = '';
+        for (let m = 8 * 60; m <= 23 * 60 + 30; m += 30) {
+            const t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+            const o = document.createElement('option');
+            o.value = t; o.textContent = t;
+            sel.appendChild(o);
         }
-        if (next) closedMap.set(key, next); else closedMap.delete(key);
-        renderCalendar();
-        flash('cal-msg',
-            next === 'full' ? key + ' を終日お休みにした（HPの🔴）'
-            : next === 'dinner' ? key + ' を夜のみ営業にした（HPの🟤・昼の予約不可）'
-            : key + ' の設定を解除した', false);
     }
+    ['ed-o1', 'ed-c1', 'ed-o2', 'ed-c2'].forEach(id => fillTimeSelect($(id)));
+
+    function openDayEditor(key) {
+        editingDay = key;
+        const [y, m, d] = key.split('-').map(Number);
+        $('editor-date').textContent = '🗓 ' + (m) + '/' + d + '（' + ['日', '月', '火', '水', '木', '金', '土'][new Date(y, m - 1, d).getDay()] + '）の営業設定';
+
+        const row = closedMap.get(key);
+        const closed = row && row.kind === 'full';
+        $('ed-closed').checked = closed;
+        const lunch = row && row.kind === 'hours' && row.open1 ? [row.open1, row.close1] : DEFAULT_LUNCH;
+        const dinner = row && row.kind === 'hours' && row.open2 ? [row.open2, row.close2] : DEFAULT_DINNER;
+        $('ed-no-lunch').checked = row && row.kind === 'hours' && !row.open1;
+        $('ed-no-dinner').checked = row && row.kind === 'hours' && !row.open2;
+        $('ed-o1').value = lunch[0]; $('ed-c1').value = lunch[1];
+        $('ed-o2').value = dinner[0]; $('ed-c2').value = dinner[1];
+        $('ed-msg').textContent = '';
+        $('day-editor').style.display = 'block';
+        syncEditorUI();
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        renderCalendar();
+    }
+
+    function syncEditorUI() {
+        const closed = $('ed-closed').checked;
+        ['ed-o1', 'ed-c1', 'ed-o2', 'ed-c2', 'ed-no-lunch', 'ed-no-dinner'].forEach(id => { $(id).disabled = closed; });
+        $('ed-no-lunch').disabled = closed || $('ed-no-dinner').checked && false;
+        if ($('ed-no-lunch').checked) { $('ed-o1').disabled = true; $('ed-c1').disabled = true; }
+        if ($('ed-no-dinner').checked) { $('ed-o2').disabled = true; $('ed-c2').disabled = true; }
+    }
+    $('ed-closed').addEventListener('change', syncEditorUI);
+    $('ed-no-lunch').addEventListener('change', syncEditorUI);
+    $('ed-no-dinner').addEventListener('change', syncEditorUI);
+
+    $('ed-save').addEventListener('click', async () => {
+        if (!editingDay) return;
+        const record = { day: editingDay };
+        if ($('ed-closed').checked || ($('ed-no-lunch').checked && $('ed-no-dinner').checked)) {
+            record.kind = 'full';
+            record.open1 = null; record.close1 = null; record.open2 = null; record.close2 = null;
+        } else {
+            record.kind = 'hours';
+            record.open1 = $('ed-no-lunch').checked ? null : $('ed-o1').value;
+            record.close1 = $('ed-no-lunch').checked ? null : $('ed-c1').value;
+            record.open2 = $('ed-no-dinner').checked ? null : $('ed-o2').value;
+            record.close2 = $('ed-no-dinner').checked ? null : $('ed-c2').value;
+            if (record.open1 && record.close1 && record.open1 >= record.close1) {
+                return flash('ed-msg', '昼の部の終了が開始より前になっている', true);
+            }
+            if (record.open2 && record.close2 && record.open2 >= record.close2) {
+                return flash('ed-msg', '夜の部の終了が開始より前になっている', true);
+            }
+        }
+        const { error } = await sb.from('closed_days').upsert(record);
+        if (error) { flash('ed-msg', '保存エラー：' + error.message, true); return; }
+        await loadCalendar();
+        openDayEditor(editingDay);
+        flash('ed-msg', editingDay + ' の営業設定を保存した（HP・予約フォームに反映）', false);
+    });
+
+    $('ed-reset').addEventListener('click', async () => {
+        if (!editingDay) return;
+        const { error } = await sb.from('closed_days').delete().eq('day', editingDay);
+        if (error) { flash('ed-msg', 'エラー：' + error.message, true); return; }
+        await loadCalendar();
+        openDayEditor(editingDay);
+        flash('ed-msg', editingDay + ' を通常営業（11:00〜15:00／17:00〜21:00）に戻した', false);
+    });
 
     $('cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });
     $('cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });

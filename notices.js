@@ -22,7 +22,7 @@
     let calMonth = new Date();
     calMonth.setDate(1);
     let closedList = [];
-    let closedKind = new Map(); // day -> 'full' | 'dinner'
+    let closedKind = new Map(); // day -> 'full' | 'hours'
 
     function ymOf(d) {
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
@@ -110,7 +110,7 @@
             if (key === today) cell.classList.add('today');
             const kind = closedKind.get(key);
             if (kind === 'full') cell.classList.add('off');
-            else if (kind === 'dinner') cell.classList.add('half');
+            else if (kind === 'hours') cell.classList.add('half');
             cell.textContent = d;
             grid.appendChild(cell);
         }
@@ -182,6 +182,7 @@
         closedKind = new Map(closed.map(c => [c.day, c.kind || 'full']));
         renderCalendar();
         renderNotices(rows);
+
 
         // カレンダーもお知らせも空なら、お知らせ欄（section#news）ごと隠す
         const cal = document.getElementById('closed-calendar');
