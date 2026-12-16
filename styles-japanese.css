@@ -754,6 +754,34 @@ section {
     animation: none;
 }
 
+/* 公式LINE友だち追加ボタン */
+.line-friend-btn {
+    display: block;
+    background: #06C755; /* LINE緑 */
+    color: white;
+    text-decoration: none;
+    padding: 18px 40px;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 18px rgba(6, 199, 85, 0.35);
+    max-width: 400px;
+    margin: 14px auto 0;
+    text-align: center;
+}
+
+.line-friend-btn .btn-number {
+    font-size: 0.8rem;
+    opacity: 0.95;
+    display: block;
+    margin-top: 4px;
+}
+
+.line-friend-btn:hover {
+    background: #05B14B;
+    transform: translateY(-3px);
+    box-shadow: 0 6px 24px rgba(6, 199, 85, 0.45);
+}
+
 .map-btn {
     display: block;
     background: var(--accent-gold);
