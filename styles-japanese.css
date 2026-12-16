@@ -1784,12 +1784,16 @@ section {
 }
 
 .cal-day.half {
-    background: var(--accent-brown);
+    background: #2A6F97; /* 特別な営業時間（青） */
     color: var(--white);
     font-weight: 700;
 }
 
 .cal-day.off.past {
+    opacity: 0.55;
+}
+
+.cal-day.half.past {
     opacity: 0.55;
 }
 
