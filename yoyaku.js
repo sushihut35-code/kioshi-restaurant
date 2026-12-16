@@ -77,6 +77,8 @@
     });
 
     // ---- 予約一覧 ----
+    let lastMaxId = null; // 初回ロード時は音を鳴らさない
+
     async function loadReservations() {
         const list = $('res-list');
         list.innerHTML = '<p class="empty">読み込み中…</p>';
@@ -93,11 +95,61 @@
         }
         if (!data || data.length === 0) {
             list.innerHTML = '<p class="empty">今後の予約リクエストはまだありません。</p>';
+            if (lastMaxId === null) lastMaxId = 0;
             return;
         }
+        // 新しい予約の検知（IDの最大値が増えたら）
+        const maxId = Math.max(...data.map(r => r.id));
+        if (lastMaxId !== null && maxId > lastMaxId) {
+            flash('🔔 新しい予約が入りました！', false);
+            playChime();
+        }
+        lastMaxId = maxId;
         list.innerHTML = '';
         data.forEach(r => list.appendChild(renderResItem(r)));
     }
+
+    // ---- 新着チャイム（Web Audioで生成・ファイル不要） ----
+    let audioCtx = null;
+    let soundOn = localStorage.getItem('yoyaku-sound') === 'on';
+
+    function playChime() {
+        if (!soundOn) return;
+        try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            const t0 = audioCtx.currentTime;
+            // ポンポーン（2音のドアベル風）
+            [[830.6, 0], [622.3, 0.3]].forEach(([freq, delay]) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'sine';
+                o.frequency.value = freq;
+                g.gain.setValueAtTime(0.0001, t0 + delay);
+                g.gain.exponentialRampToValueAtTime(0.5, t0 + delay + 0.04);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.55);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start(t0 + delay);
+                o.stop(t0 + delay + 0.6);
+            });
+        } catch (e) { /* 音が出せない環境では黙って諦める */ }
+    }
+
+    function syncSoundBtn() {
+        $('sound-btn').textContent = soundOn ? '🔔 音:ON' : '🔔 音:OFF';
+    }
+    syncSoundBtn();
+    $('sound-btn').addEventListener('click', () => {
+        soundOn = !soundOn;
+        localStorage.setItem('yoyaku-sound', soundOn ? 'on' : 'off');
+        syncSoundBtn();
+        if (soundOn) { playChime(); flash('音をONにしました（テスト音が鳴ります）', false); }
+    });
+
+    // ---- 30秒ごとの自動確認 ----
+    setInterval(() => {
+        if (appSection.style.display === 'block') loadReservations();
+    }, 30000);
 
     function renderResItem(r) {
         const div = document.createElement('div');

@@ -112,16 +112,17 @@
         <section id="app">
             <header class="bar">
                 <h1 style="margin:0; font-size:1rem;">📋 予約ボード</h1>
+                <button id="sound-btn">🔔 音:OFF</button>
                 <button id="logout-btn">ログアウト</button>
             </header>
             <div id="res-list"></div>
             <p class="msg" id="app-msg"></p>
             <button class="btn btn-ghost" id="reload-btn">🔄 最新の状態に更新</button>
-            <p class="refresh-note">予約が入ったらこのボタンで最新に（自動更新は無し）</p>
+            <p class="refresh-note">30秒ごとに自動で確認し、新しい予約が入ると音が鳴ります。<br>音を鳴らすには「🔔 音」をONにしてください（端末の音量も確認を）。</p>
         </section>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="yoyaku.js?v=1"></script>
+    <script src="yoyaku.js?v=2"></script>
 </body>
 </html>
