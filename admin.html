@@ -232,7 +232,8 @@
 
             <div class="tabs">
                 <button class="tab active" id="tab-news">📰 お知らせ</button>
-                <button class="tab" id="tab-cal">📅 休みのカレンダー</button>
+                <button class="tab" id="tab-cal">📅 休み</button>
+                <button class="tab" id="tab-res">📋 予約</button>
             </div>
 
             <div id="view-news">
@@ -283,10 +284,16 @@
                     <p class="msg" id="cal-msg"></p>
                 </div>
             </div>
+
+            <div id="view-res" style="display:none;">
+                <p class="sub" style="text-align:left; margin:16px 0 10px;">— 予約リクエスト —</p>
+                <div id="res-list"></div>
+                <p class="msg" id="res-msg"></p>
+            </div>
         </section>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="admin.js?v=5"></script>
+    <script src="admin.js?v=6"></script>
 </body>
 </html>

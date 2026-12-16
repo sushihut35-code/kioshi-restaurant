@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>席のご予約 | 旬食工房きよし</title>
+    <meta name="robots" content="noindex,nofollow">
+    <style>
+        :root {
+            --bg-color: #F5F5DC;
+            --text-primary: #2D2D2D;
+            --text-secondary: #5D5D5D;
+            --accent-red: #C0392B;
+            --accent-brown: #8B4513;
+            --accent-gold: #D4AF37;
+            --border-color: #B8860B;
+            --white: #FFFFFF;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Zen Old Mincho", "Noto Serif JP", serif;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            -webkit-text-size-adjust: 100%;
+        }
+        .wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px 60px; }
+        h1 { font-size: 1.15rem; text-align: center; margin: 10px 0 4px; color: var(--accent-brown); }
+        .sub { text-align: center; color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 20px; }
+        .card {
+            background: var(--white);
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(45, 45, 45, 0.12);
+            border-top: 4px solid var(--accent-gold);
+            padding: 20px 16px;
+            margin-bottom: 16px;
+        }
+        label { display: block; font-size: 0.85rem; font-weight: 600; margin: 14px 0 4px; color: var(--accent-brown); }
+        input[type="text"], input[type="tel"], input[type="date"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: #FFFDF7;
+            color: var(--text-primary);
+        }
+        input:invalid { border-color: var(--accent-red); }
+        textarea { min-height: 72px; resize: vertical; }
+        .row2 { display: flex; gap: 10px; }
+        .row2 > div { flex: 1; }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 1rem;
+            font-family: inherit;
+            font-weight: 700;
+            color: var(--white);
+            background: var(--accent-red);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .msg { text-align: center; font-size: 0.9rem; margin: 10px 0 0; min-height: 1.2em; }
+        .msg.err { color: var(--accent-red); }
+        .msg.ok { color: #2E7D32; }
+        .note { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.7; margin-top: 14px; }
+        .closed-mark { color: var(--accent-red); font-weight: 700; }
+        #done { display: none; text-align: center; padding: 30px 10px; }
+        #done .big { font-size: 1.2rem; font-weight: 700; color: var(--accent-brown); margin: 10px 0; }
+        #done a { color: var(--accent-brown); }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <h1>旬食工房きよし</h1>
+        <p class="sub">席のご予約（リクエスト）</p>
+
+        <div class="card" id="form">
+            <label for="date">ご来店日</label>
+            <input type="date" id="date">
+            <p class="note"><span class="closed-mark">🔴</span>…臨時休業日・<span class="closed-mark">毎週火曜日</span>はお休みを頂いております</p>
+
+            <div class="row2">
+                <div>
+                    <label for="time">ご来店時間</label>
+                    <select id="time">
+                        <option value="">選んでください</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="party">人数</label>
+                    <select id="party">
+                        <option value="">選んでください</option>
+                    </select>
+                </div>
+            </div>
+
+            <label for="name">お名前</label>
+            <input type="text" id="name" placeholder="例）山田 太郎" autocomplete="name">
+
+            <label for="phone">お電話番号</label>
+            <input type="tel" id="phone" placeholder="例）09012345678" autocomplete="tel">
+
+            <label for="note">ご希望（任意）</label>
+            <textarea id="note" placeholder="例）個室希望／座敷希望／小さい子連れです"></textarea>
+
+            <button class="btn" id="submit-btn">予約リクエストを送る</button>
+            <p class="msg" id="form-msg"></p>
+
+            <p class="note">※送信後、お店で内容を確認して確定いたします。混み具合によってはお電話（0982-63-5222）にてご相談させて頂く場合がございます。</p>
+        </div>
+
+        <div class="card" id="done">
+            <div class="big">予約リクエストを承りました🕊️</div>
+            <p>お店で確認の上、確定いたします。<br>お急ぎの場合はお電話でもご連絡いただけます。</p>
+            <p><a href="tel:0982-63-5222">📞 0982-63-5222</a></p>
+            <p class="note">この画面は閉じていただいて結構です。</p>
+        </div>
+    </div>
+
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script src="reserve.js?v=1"></script>
+</body>
+</html>
