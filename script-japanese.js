@@ -111,6 +111,11 @@ if (yearsSinceFoundedElement) {
     yearsSinceFoundedElement.textContent = yearsSinceFoundedText;
 }
 
+// Update year numbers written in body text (js-years class)
+document.querySelectorAll('.js-years').forEach(el => {
+    el.textContent = yearsSinceFoundedText;
+});
+
 // Update timeline section
 const yearsSinceFounded2Element = document.getElementById('years-since-founded-2');
 const yearsSinceMovedElement = document.getElementById('years-since-moved');
