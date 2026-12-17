@@ -35,6 +35,7 @@
         loginSection.style.display = 'none';
         appSection.style.display = 'block';
         loadReservations();
+        loadSameDaySetting();
     }
     function showLogin() {
         appSection.style.display = 'none';
@@ -79,6 +80,33 @@
         await sb.auth.signOut();
         showLogin();
         $('password').value = '';
+    });
+
+    // ---- 当日予約の受付設定 ----
+    let sameDayClosed = false;
+
+    async function loadSameDaySetting() {
+        const { data, error } = await sb.from('app_settings')
+            .select('value').eq('key', 'same_day').maybeSingle();
+        if (!error) {
+            sameDayClosed = !!(data && data.value === 'closed');
+        }
+        syncSettingBtn();
+    }
+
+    function syncSettingBtn() {
+        $('setting-sameday').textContent = sameDayClosed
+            ? '🔒 当日予約：締め切り中（タップで許可する）'
+            : '🔓 当日予約：許可中（タップで締め切る）';
+    }
+
+    $('setting-sameday').addEventListener('click', async () => {
+        const next = sameDayClosed ? 'allowed' : 'closed';
+        const { error } = await sb.from('app_settings').upsert({ key: 'same_day', value: next });
+        if (error) { flash('設定エラー：' + error.message, true); return; }
+        sameDayClosed = next === 'closed';
+        syncSettingBtn();
+        flash(sameDayClosed ? '当日予約を締め切りました' : '当日予約を許可しました', false);
     });
 
     // ---- 予約一覧と顧客履歴 ----

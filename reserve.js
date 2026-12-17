@@ -48,7 +48,10 @@
         return !!closedMap.get(dayStr);
     }
 
+    let sameDayClosed = false; // 当日予約の受付不可（スタッフアプリで切替）
+
     function isBanned(dayStr) {
+        if (sameDayClosed && dayStr === todayStr) return true;         // 当日予約締め切り中
         if (dayRanges(dayStr) === null) return true;                   // 終日休み（設定した日）
         const [y, m, d] = dayStr.split('-').map(Number);
         return new Date(y, m - 1, d).getDay() === 2;                   // 毎週火曜定休
@@ -68,6 +71,21 @@
             if (selectedDate) rebuildTimeSlots(selectedDate);
         })
         .catch(() => renderCal()); // 取得失敗時は火曜だけ休み扱い
+
+    // 当日予約の受付設定を読む（app_settings テーブル）
+    fetch(SUPABASE_URL + '/rest/v1/app_settings?key=eq.same_day&select=value', {
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
+    })
+        .then(r => r.json())
+        .then(rows => {
+            sameDayClosed = !!(rows && rows[0] && rows[0].value === 'closed');
+            renderCal();
+            const hint = document.querySelector('.cal-hint');
+            if (hint && sameDayClosed) {
+                hint.textContent = '🔴はお休み（毎週火曜日・臨時休業）・🔵は特別な営業時間の日です／※当日の予約受付は終了しています';
+            }
+        })
+        .catch(() => { /* 設定が読めなければ通常扱い */ });
 
     // ---- 選択肢の組み立て ----
     function rebuildTimeSlots(dayKey) {
@@ -169,7 +187,7 @@
         const name = $('name').value.trim();
         const phone = $('phone').value.trim();
 
-        if (!selectedDate) return flash('form-msg', 'ご来店日をカレンダーから選んでください', true);
+        if (!selectedDate || isBanned(selectedDate)) return flash('form-msg', 'ご来店日をカレンダーから選び直してください', true);
         if (!time) return flash('form-msg', 'ご来店時間を選んでください', true);
         if (!party) return flash('form-msg', '人数を選んでください', true);
         if (!name) return flash('form-msg', 'お名前を入れてください', true);
